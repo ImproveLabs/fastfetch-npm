@@ -1,0 +1,105 @@
+name: fastfetch npm packages
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+    branches: [trunk]
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to package. Leave blank for the latest release that is 14 days old.
+        type: string
+      publish:
+        description: Publish the packages that are not on npm yet
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: Pack each platform from fastfetch's release
+        run: bun scripts/pack.ts "${TAG}"
+        env:
+          TAG: ${{ inputs.tag }}
+      - name: Check each download against fastfetch's release attestation
+        run: |-
+          for archive in dist/assets/*; do
+            gh release verify-asset "$(jq -r .tag dist/manifest.json)" "$archive" --repo fastfetch-cli/fastfetch
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/*.tgz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: manifest
+          path: dist/manifest.json
+          if-no-files-found: error
+      - id: version
+        run: echo "version=$(jq -r .tag dist/manifest.json)" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: pack
+    uses: ./.github/workflows/run.yml
+    with:
+      mode: packed
+      argument: dist
+
+  # A scheduled run publishes the release it packed. A manual one publishes only when asked.
+  publish:
+    needs: [pack, smoke]
+    if: >-
+      github.ref == 'refs/heads/trunk' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    concurrency: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{packages,manifest}"
+          path: dist
+          merge-multiple: true
+      - run: bun scripts/publish.ts dist
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  verify:
+    needs: [pack, publish]
+    if: needs.publish.result == 'success'
+    uses: ./.github/workflows/run.yml
+    with:
+      mode: published
+      argument: ${{ needs.pack.outputs.version }}

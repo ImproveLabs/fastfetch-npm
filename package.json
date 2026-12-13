@@ -1,0 +1,51 @@
+{
+  "name": "@improvelabs/fastfetch",
+  "version": "0.0.0",
+  "private": true,
+  "description": "fastfetch, the system information tool, with its official binaries for each platform",
+  "keywords": [
+    "fastfetch",
+    "neofetch",
+    "fetch",
+    "systeminfo",
+    "sysinfo"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/ImproveLabs/fastfetch-npm#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImproveLabs/fastfetch-npm.git"
+  },
+  "bin": {
+    "fastfetch": "bin/fastfetch.js"
+  },
+  "napi": {
+    "binaryName": "fastfetch",
+    "targets": [
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin",
+      "x86_64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-gnu",
+      "armv7-unknown-linux-gnueabihf",
+      "i686-unknown-linux-gnu",
+      "riscv64gc-unknown-linux-gnu",
+      "powerpc64le-unknown-linux-gnu",
+      "s390x-unknown-linux-gnu",
+      "x86_64-pc-windows-msvc",
+      "aarch64-pc-windows-msvc",
+      "x86_64-unknown-freebsd"
+    ]
+  },
+  "scripts": {
+    "pack": "bun scripts/pack.ts",
+    "publish:packages": "bun scripts/publish.ts",
+    "smoke": "node scripts/smoke.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.12.0",
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  }
+}

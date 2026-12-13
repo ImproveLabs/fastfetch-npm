@@ -1,0 +1,7 @@
+The Windows builds of fastfetch carry the signed PawnIO module IntelMSR.bin from
+PawnIO.Modules 0.2.12 as a resource. It is distributed under the GNU Lesser General
+Public License, version 2.1 or any later version. The license is in COPYING.LGPL-2.1
+next to this file.
+
+Project: https://github.com/namazso/PawnIO
+Modules: https://github.com/namazso/PawnIO.Modules
